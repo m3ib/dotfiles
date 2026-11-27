@@ -14,7 +14,7 @@ Item {
   Rectangle {
     id: rect
 
-    width: row.implicitWidth + 4*2
+    width: row.implicitWidth + Config.spacing.labelHPadding*2
     height: row.implicitHeight
     anchors.fill: parent
     color: !Clock.pomo.paused ? Config.clr.primary : "transparent"
