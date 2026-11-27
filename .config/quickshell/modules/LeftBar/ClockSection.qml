@@ -16,21 +16,47 @@ Item {
     anchors.fill: parent
     spacing: 24
 
-    Column {
+    Clickable {
+      id: header
+
+      Layout.preferredWidth: headerCol.implicitWidth
+      Layout.preferredHeight: headerCol.implicitHeight
       Layout.alignment: Qt.AlignHCenter
+      ToolTip.delay: 1200
+      ToolTip.visible: area.containsMouse
+      ToolTip.text: "Toggle calendar"
 
-      Text {
-        anchors.horizontalCenter: parent.horizontalCenter
-        text: Clock.fmtTime("hh:mm:ss")
-        font.pixelSize: Config.fontSize.heading
+      area.hoverEnabled: true
+      area.onClicked: {
+        calendar.visible = !calendar.visible;
       }
 
-      Text {
-        anchors.horizontalCenter: parent.horizontalCenter
-        text: Clock.fmtTime(`ddd, MMM d'${Clock.ordinalSuffix(Number(Clock.fmtTime('dd')))}' M/yy`)
-        color: Config.clr.fgDrk
-        font.weight: Config.fontWeight.light
+      Column {
+        id: headerCol
+
+        spacing: 4
+
+        Text {
+          anchors.horizontalCenter: parent.horizontalCenter
+          text: Clock.fmtTime("hh:mm:ss")
+          font.pixelSize: Config.fontSize.heading
+        }
+
+        Text {
+          anchors.horizontalCenter: parent.horizontalCenter
+          text: Clock.fmtTime(`ddd, yy.M.d (MMM d'${Clock.ordinalSuffix(Number(Clock.fmtTime('dd')))}')`)
+          color: Config.clr.fgDrk
+          font.weight: Config.fontWeight.light
+        }
       }
+    }
+
+    Calendar {
+      id: calendar
+
+      Layout.fillWidth: true
+      Layout.preferredHeight: 240
+      visible: false
     }
 
     Column {
@@ -85,10 +111,9 @@ Item {
               placeholderText: Clock.fmtDuration(Clock.pomo.timeLeft)
               onPressed: {
                 Clock.pomo.paused = true;
-                focus = true;
               }
               onEditingFinished: {
-                if (!pomoTimer.text.includes(":")) {
+                if (!pomoTimer.text.includes(":")) { // user actually modified the duration
                   Clock.setPomoTimer(Clock.parseDuration(pomoTimer.text));
                 }
                 Clock.pomo.paused = false;
