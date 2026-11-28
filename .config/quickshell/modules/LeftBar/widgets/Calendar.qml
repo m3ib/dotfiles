@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls
 import qs.components
 import qs.services
 
@@ -19,8 +20,10 @@ Item {
         // ListElement {
         //     num: {Number}
         //     date: {Date}
+        //     focusDurationMsec: {Number}
         // }
     }
+    property real highestFocusForMonthMsec
 
     /** Produce 42 day of the month (6 weeks) entries enveloping the given date's month.
       * @param {Date} date The date to load (default: today's date).
@@ -36,10 +39,12 @@ Item {
         const curMonthLastDay = new Date(year, month + 1, 0);
         // fill previous week days until day one
         for (let i = curMonthDayOne.getDay(); i > 0; i--) {
-            let dateNum = prevMonthLastday.getDate() - i;
+            let dNum = prevMonthLastday.getDate() - i;
+            let d = new Date(year, month, dNum);
             daysModel.append({
                 "num": dateNum,
-                "date": new Date(year, month, dateNum)
+                "date": d,
+                "focusDurationMsec": Clock.calcFocusTimeOnDay(d)
             });
         }
         const missingDays = 42 - curMonthDayOne.getDay();
@@ -47,7 +52,8 @@ Item {
             let d = new Date(year, month, i);
             daysModel.append({
                 "num": d.getDate(),
-                "date": d
+                "date": d,
+                "focusDurationMsec": Clock.calcFocusTimeOnDay(d)
             });
         }
     }
@@ -79,6 +85,12 @@ Item {
 
     Component.onCompleted: {
         loadDays(root.datePos);
+        for (let i = 0; i < root.daysModel.count; i++) {
+            let f = root.daysModel.get(i).focusDurationMsec;
+            if (f > root.highestFocusForMonthMsec) {
+                root.highestFocusForMonthMsec = f;
+            }
+        }
     }
 
     Rectangle {
@@ -133,25 +145,45 @@ Item {
 
             Repeater {
                 model: root.daysModel
-                delegate: Rectangle {
+                delegate: Clickable {
                     required property var model
                     required property var index
                     property bool isToday: model.date.getFullYear() === root.now.getFullYear() &&
                                            model.date.getMonth() === root.now.getMonth() &&
                                            model.date.getDate() === root.now.getDate()
+                    property bool isThisMonth: model.date.getMonth() === root.datePos.getMonth()
 
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.minimumWidth: dayDelegateText.width + 2
                     Layout.minimumHeight: dayDelegateText.height + 2
-                    color: isToday ? Config.clr.primary : Config.clr.bg
+                    ToolTip.delay: 1200
+                    ToolTip.visible: area.containsMouse
+                    ToolTip.text: `Focused for ${Clock.fmtHumanDuration(model.focusDurationMsec)}`
+                    area.hoverEnabled: true
+
+                    Rectangle {
+                        anchors.fill: parent
+                        color: isThisMonth ? Config.clr.bgLt : Config.clr.bg
+                        border.width: Config.size.borderWidth
+                        border.color: isToday ? Config.clr.fg : Config.clr.bg
+                    }
+
+                    // heatmap
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: parent.width - Config.size.borderWidth*2
+                        height: parent.height - Config.size.borderWidth*2
+                        opacity: model.focusDurationMsec / root.highestFocusForMonthMsec
+                        color: Config.clr.success
+                    }
 
                     Text {
                         id: dayDelegateText
 
                         anchors.centerIn: parent
                         text: parent.model.num
-                        color: parent.model.date.getMonth() !== root.datePos.getMonth() ? Config.clr.fgDrk : Config.clr.fg
+                        color: isThisMonth ? Config.clr.fg : Config.clr.fgDrk
                     }
                 }
             }

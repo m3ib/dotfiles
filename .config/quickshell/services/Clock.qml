@@ -295,15 +295,23 @@ Singleton {
 
     /** Recalculate today's focus time. */
     function refreshTodayFocus() {
-        let startOfToday = new Date(); startOfToday.setUTCHours(0, 0, 0, 0);
-        let endOfToday = new Date(startOfToday); endOfToday.setUTCHours(23, 59, 59, 999);
+        root.todayFocusTimeMsec = calcFocusTimeOnDay(new Date());
+    }
 
-        root.todayFocusTimeMsec = calcFocusTime(startOfToday, endOfToday);
+    /** Calculate time focused on given day.
+     * @param {Date} day.
+     * @return {Number} Focused time in milliseconds.
+     */
+    function calcFocusTimeOnDay(day) {
+        let start = new Date(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate()));
+        let end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+
+        return calcFocusTime(start, end);
     }
 
     /** Calculate time focused between datetimes `from` and `to`
-     * @param {Date} from Will only calculate sessions *after* this date.
-     * @param {Date} to Will only calculate sessions *before* this date.
+     * @param {Date} from Calculate entries *after* or equal to this date (inclusive).
+     * @param {Date} to Calculate entries *before* this date (exclusive).
      * @return {Number} Focused time in milliseconds.
      */
     function calcFocusTime(from, to) {
@@ -313,7 +321,7 @@ Singleton {
 
         Object.keys(data).forEach((s) => {
             const d = new Date(s);
-            if (d < from || d > to) return;
+            if (d < from || d >= to) return;
             output += data[s];
         })
 
