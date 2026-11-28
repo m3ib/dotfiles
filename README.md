@@ -6,16 +6,14 @@
 - Login Manager: **greetd** (tuigreet)
 - Window Manager: **hyprland**
 
+- Bar, Notification Daemon, Wallpaper Manager: **quickshell**
 - Terminal: **kitty**
-- Bar: **quickshell**
-- Notification Daemon: **quickshell**
 - App Launcher: **rofi**
 - Screen Lock: **hyprlock**
 - Idle Daemon: **hypridle**
 - Screenshot Utility: **hyprshot**
 - Color Picker Utility: **hyprpicker**
 - Wallpaper Utility: **hyprpaper**
-- Wallpaper Manager: **quickshell**
 
 ## Installation
 
@@ -27,4 +25,6 @@ cd .dots
 stow -v . -t=~
 # without stow...
 # use cp to copy each directory
+# and of course, install dependencies (good luck finding them ^^)
 ```
+
