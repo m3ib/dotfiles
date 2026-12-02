@@ -466,4 +466,15 @@ Singleton {
 
         }
     }
+
+    /** Produce True if two dates (year, month, date) are equal; otherwise false.
+     * @param {Date} d1
+     * @param {Date} d1
+     * @return {Boolean}
+     */
+    function isEquivDate(d1, d2) {
+        return d1.getUTCFullYear() === d2.getUTCFullYear() &&
+               d1.getUTCMonth() === d2.getUTCMonth() &&
+               d1.getUTCDate() === d2.getUTCDate()
+    }
 }

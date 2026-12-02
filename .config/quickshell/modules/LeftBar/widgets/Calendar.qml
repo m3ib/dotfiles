@@ -13,8 +13,7 @@ Item {
     property real spacing: 8
     property real cellSize: (root.width - root.spacing * 7) / 8
     // calendar position
-    property date now: new Date()
-    property date datePos: now // not necessarily equal to now
+    property date datePos: new Date()
     property int startWeekNum: weekOfTheYear(new Date(datePos.getFullYear(), datePos.getMonth(), 1))
     property ListModel daysModel: ListModel {
         // ListElement {
@@ -23,7 +22,8 @@ Item {
         //     focusDurationMsec: {Number}
         // }
     }
-    property real highestFocusForMonthMsec
+    property real prevDaysMaxFocusMsec: 0 // the highest focus time (per day) up to today (exclusive)
+    property real maxFocusMsec: Math.max(prevDaysMaxFocusMsec, Clock.todayFocusTimeMsec)
 
     /** Produce 42 day of the month (6 weeks) entries enveloping the given date's month.
       * @param {Date} date The date to load (default: today's date).
@@ -40,16 +40,16 @@ Item {
         // fill previous week days until day one
         for (let i = curMonthDayOne.getDay(); i > 0; i--) {
             let dNum = prevMonthLastday.getDate() - i;
-            let d = new Date(year, month, dNum);
+            let d = new Date(Date.UTC(year, month - 1, dNum));
             daysModel.append({
-                "num": dateNum,
+                "num": dNum,
                 "date": d,
                 "focusDurationMsec": Clock.calcFocusTimeOnDay(d)
             });
         }
         const missingDays = 42 - curMonthDayOne.getDay();
         for (let i = 1; i <= missingDays; i++) {
-            let d = new Date(year, month, i);
+            let d = new Date(Date.UTC(year, month, i));
             daysModel.append({
                 "num": d.getDate(),
                 "date": d,
@@ -86,9 +86,11 @@ Item {
     Component.onCompleted: {
         loadDays(root.datePos);
         for (let i = 0; i < root.daysModel.count; i++) {
-            let f = root.daysModel.get(i).focusDurationMsec;
-            if (f > root.highestFocusForMonthMsec) {
-                root.highestFocusForMonthMsec = f;
+            const entry = root.daysModel.get(i);
+            if (Clock.isEquivDate(entry.date, new Date())) return;
+            let f = entry.focusDurationMsec;
+            if (f > root.prevDaysMaxFocusMsec) {
+                root.prevDaysMaxFocusMsec = f;
             }
         }
     }
@@ -148,10 +150,9 @@ Item {
                 delegate: Clickable {
                     required property var model
                     required property var index
-                    property bool isToday: model.date.getFullYear() === root.now.getFullYear() &&
-                                           model.date.getMonth() === root.now.getMonth() &&
-                                           model.date.getDate() === root.now.getDate()
+                    property bool isToday: Clock.isEquivDate(model.date, new Date())
                     property bool isThisMonth: model.date.getMonth() === root.datePos.getMonth()
+                    property real focusDurationMsec: isToday ? Clock.todayFocusTimeMsec : model.focusDurationMsec
 
                     Layout.fillWidth: true
                     Layout.fillHeight: true
@@ -159,7 +160,7 @@ Item {
                     Layout.minimumHeight: dayDelegateText.height + 2
                     ToolTip.delay: 1200
                     ToolTip.visible: area.containsMouse
-                    ToolTip.text: `Focused for ${Clock.fmtHumanDuration(model.focusDurationMsec)}`
+                    ToolTip.text: `Focused for ${Clock.fmtHumanDuration(focusDurationMsec)}`
                     area.hoverEnabled: true
 
                     Rectangle {
@@ -174,7 +175,7 @@ Item {
                         anchors.centerIn: parent
                         width: parent.width - Config.size.borderWidth*2
                         height: parent.height - Config.size.borderWidth*2
-                        opacity: model.focusDurationMsec / root.highestFocusForMonthMsec
+                        opacity: focusDurationMsec / root.maxFocusMsec
                         color: Config.clr.success
                     }
 
