@@ -31,4 +31,21 @@ Singleton {
 
         return m?.activeWorkspace?.hasFullscreen
     }
+
+    Connections {
+        target: Hyprland
+
+        function onRawEvent(ev) {
+            switch (ev.name) {
+                case "activelayout":
+                    let args = ev.parse(2);
+                    if (args[0].includes("keyboard")) {
+                        OsdService.showOsd(ev.parse(2)[1]);
+                    }
+                    break;
+                default:
+                    break;
+            }
+        }
+    }
 }
